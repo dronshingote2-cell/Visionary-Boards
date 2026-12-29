@@ -408,6 +408,20 @@ dialog.field{border-color:#fff;width:min(560px,calc(100% - 24px))}
 .paste summary{min-height:46px;display:flex;align-items:center;font-weight:800;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
 .where{margin-top:44px;font-size:15px;font-weight:600;color:var(--mute)}
 
+/* ---- signing in ---- */
+#gate{position:fixed;inset:0;z-index:20;background:var(--planner);color:#fff;overflow:auto}
+#gate canvas{position:absolute;inset:0;width:100%;height:100%}
+.gate-in{position:relative;padding:clamp(28px,6vw,88px) clamp(20px,6vw,88px);max-width:680px}
+#gate h1{font-size:clamp(42px,6.500vw,92px);line-height:.9}
+.gate-in>p{font-weight:800;font-size:clamp(18px,2vw,23px);line-height:1.25;margin:18px 0 24px;max-width:24em}
+#gate .btn{background:#fff;color:#0a0a0a;border-color:#fff;font-size:19px;padding:0 24px}
+#gate .btn:hover{background:#0a0a0a;color:#fff;border-color:#0a0a0a}
+#gate .gate-note{font-size:15px;font-weight:600;margin:14px 0 0}#gate .msg{font-size:17px;margin:14px 0 0}#gate .msg:empty{display:none}
+#gate :focus-visible{outline-color:#fff}
+body.locked{overflow:hidden}body.locked #page,body.locked #tree,body.locked #giants{visibility:hidden}
+#account{font-weight:900;font-size:21px}
+@media(min-width:701px){#gate .gate-in{width:58%}}
+
 /* ---- pop-up windows, notice ---- */
 dialog{border:4px solid var(--ink);padding:24px;background:var(--bg);color:var(--ink);width:min(540px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto}
 dialog::backdrop{background:var(--shade)}
@@ -483,6 +497,7 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:800;font-size:16px;paddi
       <div class="ask-part" id="ask-web" hidden><p>Look it up</p><div class="chips" id="web"></div></div>
       <div class="ask-part" id="ask-try" style="border:0"><p>Write it the way you say it</p><div class="chips" id="ask-examples"></div></div>
     </div></form>
+  <button class="tool" id="account" type="button" aria-label="Your account" hidden></button>
   <a class="tool" href="#backup" aria-label="Backup" data-in="box" id="to-backup"></a>
   <button class="tool" id="look" type="button" role="switch" aria-checked="false" aria-label="Night look" title="Switch between day and night" data-in="sun moon"></button>
 </div>
@@ -691,10 +706,23 @@ fieldset{border:0;margin:0;padding:0}legend{font-weight:800;font-size:16px;paddi
   <div class="foot"><button class="btn" id="edit-save" type="submit">Save entry</button><button class="btn plain" type="button" data-close>Cancel</button><button class="text danger" id="edit-delete" type="button">Delete</button></div>
 </form></dialog>
 
+<dialog id="account-dialog" aria-labelledby="account-head"><h2 id="account-head">Your account</h2><p style="margin:14px 0 4px;font-weight:800;overflow-wrap:anywhere" id="account-who"></p><p class="small">Your lists are saved online under this account and open on any device where you sign in.</p><p class="msg" id="account-msg" role="status"></p>
+  <div class="foot" style="margin-top:18px"><button class="btn" id="account-out" type="button">Sign out</button><button class="btn plain" type="button" data-close>Close</button></div></dialog>
+
+<dialog id="bring-dialog" aria-labelledby="bring-head"><h2 id="bring-head">Are these yours?</h2><p id="bring-what" style="margin:14px 0 6px;font-weight:700"></p><p class="small">Bring them into your account only if you made them.</p>
+  <div class="foot" style="margin-top:18px"><button class="btn main" id="bring-yes" type="button">Yes, bring them in</button><button class="btn plain" id="bring-no" type="button">No, leave them</button><span data-close hidden></span></div></dialog>
+
+<section id="gate" aria-labelledby="gate-head" hidden><canvas id="gate-tree" aria-hidden="true"></canvas><div class="gate-in"><h1 id="gate-head">Daily habits and tasks</h1><p>Plan your day, grow your goals and watch your money.</p>
+  <button class="btn big" id="gate-go" type="button"><svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path fill="#4285f4" d="M45 24.500c0-1.600-.1-3.100-.4-4.500H24v8.500h11.800a10 10 0 0 1-4.400 6.600v5.500h7.100C42.700 36.800 45 31.200 45 24.500Z"/><path fill="#34a853" d="M24 46c5.900 0 10.900-2 14.500-5.300l-7.100-5.500c-2 1.300-4.500 2.100-7.400 2.100-5.700 0-10.500-3.900-12.300-9H4.400v5.700A22 22 0 0 0 24 46Z"/><path fill="#fbbc05" d="M11.700 28.200a13.200 13.200 0 0 1 0-8.400v-5.700H4.400a22 22 0 0 0 0 19.800Z"/><path fill="#ea4335" d="M24 10.700c3.200 0 6.100 1.100 8.400 3.300l6.300-6.300A22 22 0 0 0 4.400 14.100l7.300 5.700c1.800-5.200 6.600-9.100 12.300-9.100Z"/></svg><span id="gate-go-text">Continue with Google</span></button>
+  <p class="msg" id="gate-msg" role="status"></p><p class="gate-note">Each person has their own lists. Sign out when you use a shared computer.</p></div></section>
 <div id="toast" role="status" hidden><span id="toast-text"></span><a id="toast-link" target="_blank" rel="noopener noreferrer" hidden>Remind me</a><button id="undo" type="button">Undo</button></div>
 <div id="tip" role="status" hidden></div>
 <div id="paper"></div>
 
+<script>
+/* Paste the firebaseConfig from your Firebase project here to turn on signing in. It is not a secret: firestore.rules protects the lists. */
+window.FIREBASE_CONFIG = { apiKey: "AIzaSyA6GHX35YDAByWt2HW0Xsc0WB1SBsgynwU", authDomain: "daily-planner-9290.firebaseapp.com", projectId: "daily-planner-9290", storageBucket: "daily-planner-9290.firebasestorage.app", messagingSenderId: "53423208915", appId: "1:53423208915:web:2a719f1b31c9c41843d726" };
+</script>
 <script id="core">
 /* Rules with no page code in them, so tests can run them on their own. Days are 'YYYY-MM-DD' text. */
 const Core = (() => {
@@ -1219,7 +1247,7 @@ const Core = (() => {
     return { text, date: t.date, done: t.done === true, doneOn: t.done === true && isDay(t.doneOn) ? t.doneOn : null, order: number(t.order, -9e15, 9e15, 0),
       ...(cleanTime(t.time).ok && { time: t.time }), ...(isDay(t.from) && t.from < t.date && { from: t.from }), ...(goodId(t.rule) && { rule: t.rule }), ...(/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(t.asked) && { asked: t.asked }) };
   }
-  const REF = /^[al]-[A-Za-z0-9_-]{1,80}$/; // a photo: "a-" is stored with the app on claude.ai, "l-" in this browser
+  const REF = /^[afl]-[A-Za-z0-9_-]{1,80}$/; // a photo: "a-" is stored with the app on claude.ai, "l-" in this browser
   const whole = (n, low, high, other) => Math.round(number(n, low, high, other));
   function cleanDay(d) {
     const day = { ticks: dict(), focus: whole(d?.focus, 0, 1440, 0) }, seen = dict();
@@ -1443,19 +1471,20 @@ function goLocal(why = '') {
   broken = why; draw();
 }
 async function connect() {
-  if (!window.claude?.use) return goLocal();
+  if (!fire && !window.claude?.use) return goLocal();
   setTimeout(() => { if (!ready) { slow = true; draw(); } }, 10000);
   let db = null;
-  try {
+  if (fire) me = fire.user.uid;
+  else try {
     const [user, d] = await Promise.all([window.claude.use('user'), window.claude.use('db')]);
     me = user && d ? await user.id() : null; db = d;
   } catch { /* no account storage in this view */ }
-  if (!db || !me) return goLocal();
-  cloud = Object.fromEntries(KINDS.map(kind => [kind, db.collection(`data/users/${me}/lists/${kind}`)]));
+  if (!fire && (!db || !me)) return goLocal();
+  cloud = Object.fromEntries(KINDS.map(kind => [kind, fire ? fireLists(kind) : db.collection(`data/users/${me}/lists/${kind}`)]));
   mode = 'cloud';
   const kept = store.get(KEYS.unsent);
   if (kept && (!kept.me || kept.me === me)) for (const op of kept.ops) if (!outbox.has(`${op.kind}/${op.id}`)) outbox.set(`${op.kind}/${op.id}`, op);
-  const here = store.get(KEYS.data); // lists made on a visit when the account could not be reached
+  const here = fire ? null : store.get(KEYS.data); // lists made on a visit when the account could not be reached
   if (here) {
     const clean = C.cleanState(here);
     for (const kind of KINDS) for (const id of Object.keys(clean[kind])) if (!outbox.has(`${kind}/${id}`)) outbox.set(`${kind}/${id}`, { kind, id, op: kind === 'days' || kind === 'money' ? 'patch' : 'set', body: clean[kind][id] });
@@ -1466,15 +1495,97 @@ async function connect() {
     st[kind] = C.cleanState({ [kind]: Object.fromEntries(snap.docs.map(d => [d.id, d.data()])) })[kind];
     for (const op of outbox.values()) if (op.kind === kind) applyOp(op);
     if (!snap.metadata.fromCache) got.add(kind);
-    if (got.size === KINDS.length) { ready = true; slow = false; }
-    draw();
+    const first = !ready && got.size === KINDS.length;
+    if (first) { ready = true; slow = false; }
+    draw(); if (first && fire) offerOld();
   }, () => { broken = 'The connection to your saved lists was lost. Open the page again to reconnect.'; drawWhere(); });
   pump();
 }
 function drawWhere() {
   $('where').textContent = broken || (mode === 'local' ? 'Your lists are saved in this browser only.'
     : !ready ? (slow ? 'Your saved lists are slow to open. Anything you add now is kept and saved when they do.' : 'Opening your lists…')
-    : outbox.size ? 'Saving…' : 'Your lists are saved in your Claude account, where only you can see them.');
+    : outbox.size ? 'Saving…' : fire ? `Your lists are saved in your account, ${fire.user.email || 'signed in with Google'}.` : 'Your lists are saved in your Claude account, where only you can see them.');
+}
+
+/* ---------- signing in, on the website version ----------
+   With a Firebase config each person signs in with Google and has their own lists in Firestore, under users/<their id>/.
+   The security rules (firestore.rules) are what keep people apart. Without a config the app works as before, in this browser only. */
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
+let fire = null;
+const loadScript = src => new Promise((ok, no) => { const s = h('script', { src }); s.onload = ok; s.onerror = () => { s.remove(); no(new Error('offline')); }; document.head.append(s); });
+function gate(state, text = '') {
+  $('gate').hidden = !state; document.body.classList.toggle('locked', !!state);
+  if (!state) return;
+  $('gate-go').hidden = state === 'wait'; $('gate-go-text').textContent = state === 'retry' ? 'Try again' : 'Continue with Google'; $('gate-msg').textContent = text;
+  paintTree(0, $('gate-tree'), .8);
+}
+async function openAccount(config, begin) {
+  gate('wait', 'Opening…');
+  $('gate-go').onclick = () => location.reload();
+  addEventListener('resize', () => { if (!$('gate').hidden) paintTree(0, $('gate-tree'), .8); });
+  try { await loadScript(SDK + 'app-compat.js'); await Promise.all([loadScript(SDK + 'auth-compat.js'), loadScript(SDK + 'firestore-compat.js')]); } catch { return gate('retry', 'The sign-in service could not be reached. Check your connection.'); }
+  const fb = window.firebase, { emulator, ...settings } = config;
+  fb.initializeApp(settings);
+  const auth = fb.auth(), db = fb.firestore();
+  if (emulator) { auth.useEmulator(`http://127.0.0.1:${emulator.auth}`, { disableWarnings: true }); db.useEmulator('127.0.0.1', emulator.db); } // only in the tests
+  $('gate-go').onclick = async () => {
+    const google = new fb.auth.GoogleAuthProvider(); google.setCustomParameters({ prompt: 'select_account' });
+    $('gate-msg').textContent = '';
+    try { await auth.signInWithPopup(google); } catch (e) {
+      $('gate-msg').textContent = { 'auth/popup-closed-by-user': 'The Google window was closed. Press the button to try again.', 'auth/cancelled-popup-request': '', 'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this page, then try again.',
+        'auth/unauthorized-domain': 'This web address is not allowed to sign in yet. Add it in Firebase under Authentication, Settings, Authorized domains.', 'auth/operation-not-allowed': 'Google sign-in is not turned on in Firebase yet.', 'auth/network-request-failed': 'No connection. Check your internet and try again.' }[e?.code] ?? 'Signing in did not work. Please try again.';
+    }
+  };
+  let who;
+  auth.onAuthStateChanged(user => {
+    if (who !== undefined && who !== (user?.uid || '')) return location.reload(); // another person: start from a clean page
+    if (who !== undefined) return;
+    if (!user) { gate('ask'); const off = auth.onAuthStateChanged(u => { if (u) { off(); enter(u); } }); return; }
+    enter(user);
+  });
+  function enter(user) {
+    if (who) return;
+    who = user.uid; fire = { auth, user, home: db.collection('users').doc(who) };
+    for (const k of ['mine', 'timer', 'unsent', 'trash', 'here']) KEYS[k] += '.' + who; // on a shared computer each person has their own
+    here = store.get(KEYS.here) || {};
+    $('account').hidden = false; $('account').textContent = (user.displayName || user.email || '?').trim()[0].toUpperCase(); $('account-who').textContent = user.email || user.displayName || '';
+    gate(''); begin();
+  }
+}
+/* Firestore with the few calls the saving code uses. A partial change is merged, so two devices never wipe each other's ticks. */
+const fireLists = kind => { const c = fire.home.collection(kind); return { doc: id => ({ set: b => c.doc(id).set(b), update: b => c.doc(id).set(b, { merge: true }), delete: () => c.doc(id).delete() }), onSnapshot: (next, lost) => c.onSnapshot({ includeMetadataChanges: true }, next, lost) }; };
+/* A Firestore document holds under 1 MB, so a very detailed photo is made smaller until it fits. */
+const firePhotos = () => ({ prefix: 'f-',
+  async upload(blob) {
+    let data = await asText(blob);
+    for (let k = .8; data.length > 900000 && k > .1; k *= .8) {
+      const pic = await createImageBitmap(blob), c = h('canvas', { width: Math.round(pic.width * k), height: Math.round(pic.height * k) });
+      c.getContext('2d').drawImage(pic, 0, 0, c.width, c.height); data = c.toDataURL('image/jpeg', .8);
+    }
+    const id = newId('p'); await fire.home.collection('photos').doc(id).set({ data }); return { id };
+  },
+  delete: id => fire.home.collection('photos').doc(id).delete() });
+async function signOut() {
+  if (outbox.size && !signOut.sure) { signOut.sure = true; $('account-msg').textContent = 'Some changes are not saved online yet. Wait a moment, or press Sign out again to leave anyway.'; return; }
+  await fire.auth.signOut(); location.reload();
+}
+/* Lists made in this browser before signing in. Never taken without asking: they may belong to someone else. */
+function offerOld() {
+  const old = C.cleanState(store.get(KEYS.data)), no = `dailyHabits.notmine.${me}`, n = kind => Object.keys(old[kind]).length;
+  if (!KINDS.some(n) || store.get(no)) return;
+  $('bring-what').textContent = `${[[n('habits'), 'habit'], [n('tasks'), 'task'], [n('goals'), 'goal'], [n('board'), 'board card']].filter(x => x[0]).map(x => C.some(...x)).join(', ') || 'Some days and money entries'} were made in this browser before anyone signed in.`;
+  $('bring-no').onclick = () => { store.set(no, true); $('bring-dialog').close(); };
+  $('bring-yes').onclick = async () => {
+    $('bring-yes').disabled = true; $('bring-what').textContent = 'Bringing them in…';
+    const names = {};
+    for (const ref of new Set(C.photoRefs(old))) if (ref[0] === 'l') try { const blob = await onShelf('readonly', s => s.get(ref.slice(2))); if (blob) names[ref] = await keepPhoto(blob); } catch { /* the entry stays, without its picture */ }
+    for (const d of Object.values(old.days)) if (names[d.photo?.ref]) d.photo.ref = names[d.photo.ref];
+    for (const b of Object.values(old.board)) if (names[b.ref]) b.ref = names[b.ref];
+    for (const kind of KINDS) for (const id of Object.keys(old[kind])) if (kind === 'days' || kind === 'money') change(kind, id, 'patch', old[kind][id]); else if (!st[kind][id]) put(kind, id, old[kind][id]);
+    if (keepUnsent() !== false) store.drop(KEYS.data);
+    $('bring-dialog').close(); draw(); toast('Your lists are in your account now');
+  };
+  $('bring-dialog').showModal();
 }
 
 /* ---------- lists that move instead of blinking ---------- */
@@ -1830,7 +1941,7 @@ function onShelf(how, run) {
   shelf.catch(() => { shelf = null; });
   return shelf.then(db => new Promise((ok, no) => { const t = db.transaction('photos', how), q = run(t.objectStore('photos')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }));
 }
-const photoStore = () => mode === 'local' || !window.claude?.use ? null : window.claude.use('assets').catch(() => null);
+const photoStore = () => fire ? firePhotos() : mode === 'local' || !window.claude?.use ? null : window.claude.use('assets').catch(() => null);
 async function shrink(file) {
   let pic;
   try { pic = await createImageBitmap(file); } catch {
@@ -1843,7 +1954,7 @@ async function shrink(file) {
 async function keepPhoto(blob) {
   const files = await photoStore();
   for (let again = true; files; again = false) {
-    try { return 'a-' + (await files.upload(blob)).id; } catch (e) {
+    try { return (files.prefix || 'a-') + (await files.upload(blob)).id; } catch (e) {
       if (e?.code === 'store_unavailable' && again) { await new Promise(done => setTimeout(done, 1200)); continue; }
       throw new Error(e?.code === 'quota_or_state' ? 'The space for photos is full. Remove a few photos, then try again.' : 'The photo could not be saved. Check the connection and try again.');
     }
@@ -1854,6 +1965,7 @@ async function keepPhoto(blob) {
 }
 async function photoUrl(ref) {
   if (ref[0] === 'a') return '/_blob/' + ref.slice(2);
+  if (ref[0] === 'f') { if (!urls.has(ref)) { const d = fire && await fire.home.collection('photos').doc(ref.slice(2)).get(); if (!d?.exists || !String(d.data().data).startsWith('data:image/')) throw new Error('gone'); urls.set(ref, d.data().data); } return urls.get(ref); }
   if (!urls.has(ref)) { const blob = await onShelf('readonly', s => s.get(ref.slice(2))); if (!blob) throw new Error('gone'); if (!urls.has(ref)) urls.set(ref, URL.createObjectURL(blob)); }
   return urls.get(ref);
 }
@@ -1873,7 +1985,7 @@ async function emptyTrash() {
   const used = new Set(C.photoRefs(st)), old = all.filter(x => Date.now() - x.at > 20000);
   if (!old.length) return;
   store.set(KEYS.trash, all.filter(x => !old.includes(x)));
-  for (const { ref } of old) if (!used.has(ref)) try { if (ref[0] === 'a') await (await photoStore())?.delete(ref.slice(2)); else await onShelf('readwrite', s => s.delete(ref.slice(2))); } catch { /* it only takes up a little space */ }
+  for (const { ref } of old) if (!used.has(ref)) try { if (ref[0] !== 'l') await (await photoStore())?.delete(ref.slice(2)); else await onShelf('readwrite', s => s.delete(ref.slice(2))); } catch { /* it only takes up a little space */ }
 }
 const heart = press => h('button', { class: 'heart', type: 'button', click: press }, icon('heart'));
 function setHeart(n, on, what) { n.setAttribute('aria-pressed', !!on); n.setAttribute('aria-label', `Like ${what}`); }
@@ -2205,10 +2317,10 @@ const PLAN = (() => {
   return branch(0, .24, .05, .02);
 })();
 const LEAF = ['#19c463', '#00a34a', '#7be08f'], GOLD = ['#ffb300', '#ff7a00', '#ffd54a'];
-function paintTree(now = 0) {
-  const c = $('canvas'), w = c.clientWidth, t = c.clientHeight;
-  if (!w || tab !== 'focus') return;
-  const dpr = Math.min(2, devicePixelRatio || 1), g = c.getContext('2d'), a = Math.min(1, Math.max(0, age())), narrow = w < 700;
+function paintTree(now = 0, c = $('canvas'), fixed = null) {
+  const w = c.clientWidth, t = c.clientHeight;
+  if (!w || (tab !== 'focus' && fixed === null)) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), g = c.getContext('2d'), a = Math.min(1, Math.max(0, fixed ?? age())), narrow = w < 700;
   if (c.width !== Math.round(w * dpr) || c.height !== Math.round(t * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(t * dpr); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, t);
   const black = '#0a0a0a', x0 = w * (narrow ? .54 : .73), ground = t * .9, tall = Math.min(t * (narrow ? .56 : .78), w * (narrow ? .8 : .5));
@@ -2698,6 +2810,7 @@ function start(kept) {
   $('photos-liked').addEventListener('click', () => { wallView = 'liked'; press2($('photos-liked'), $('photos-all')); drawWall(); });
   $('wall-more').addEventListener('click', () => { wallSize += 48; drawWall(); });
 
+  $('account').addEventListener('click', () => { signOut.sure = false; $('account-msg').textContent = ''; $('account-dialog').showModal(); }); $('account-out').addEventListener('click', signOut);
   $('look').addEventListener('click', () => setLook(root.dataset.look === 'night' ? 'day' : 'night', true));
   $('day-prev').addEventListener('click', () => goDay(C.addDays(day, tab === 'week' ? -7 : -1)));
   $('day-next').addEventListener('click', () => goDay(C.addDays(day, tab === 'week' ? 7 : 1)));
@@ -2788,7 +2901,8 @@ function start(kept) {
 }
 const hot = window.claude?.hot; // a new version of the page keeps the open page, day and half-typed words
 hot?.snapshot?.(() => ({ tab, day, ask: $('ask').value, cash: $('cash-amount').value, note: $('cash-note').value }));
-if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
+if (window.FIREBASE_CONFIG && !window.claude) openAccount(window.FIREBASE_CONFIG, () => start({}));
+else if (hot?.ready) hot.ready(start); else start(hot?.data ?? {});
 }
 </script>
 </body>
